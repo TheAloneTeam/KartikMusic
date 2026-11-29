@@ -70,6 +70,7 @@ async def settings(_, message: types.Message):
     cmd_delete = await db.get_cmd_delete(message.chat.id)
     thumbnail = await db.get_thumb_mode(message.chat.id)
     autoplay = await db.get_autoplay(message.chat.id)
+    vclogger = await db.get_vclogger(message.chat.id)
     _language = await db.get_lang(message.chat.id)
     await message.reply_text(
         text=message.lang["start_settings"].format(message.chat.title),
@@ -78,6 +79,7 @@ async def settings(_, message: types.Message):
             admin_only,
             cmd_delete,
             autoplay,
+            vclogger,
             thumbnail,
             _language,
             message.chat.id,

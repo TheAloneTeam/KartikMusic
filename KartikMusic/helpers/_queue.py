@@ -89,9 +89,11 @@ class Queue:
 
         removed = self.queues[chat_id].popleft()
         if removed:
-            tid = getattr(removed, "id", None) or getattr(removed, "url", None)
-            if tid and tid not in self.autoplay_history[chat_id]:
-                self.autoplay_history[chat_id].append(tid)
+            tid = getattr(removed, "id", None)
+            turl = getattr(removed, "url", None)
+            for key in (tid, turl):
+                if key and key not in self.autoplay_history[chat_id]:
+                    self.autoplay_history[chat_id].append(key)
         return self.queues[chat_id][0] if self.queues[chat_id] else None
 
     def get_queue(self, chat_id: int) -> list[MediaItem]:
@@ -103,9 +105,11 @@ class Queue:
         if self.queues[chat_id]:
             removed = self.queues[chat_id].popleft()
             if removed:
-                tid = getattr(removed, "id", None) or getattr(removed, "url", None)
-                if tid and tid not in self.autoplay_history[chat_id]:
-                    self.autoplay_history[chat_id].append(tid)
+                tid = getattr(removed, "id", None)
+                turl = getattr(removed, "url", None)
+                for key in (tid, turl):
+                    if key and key not in self.autoplay_history[chat_id]:
+                        self.autoplay_history[chat_id].append(key)
             return removed
         return None
 

@@ -338,16 +338,14 @@ class TgCall(PyTgCalls):
                                 media.id, video=media.video
                             )
                             if not media.file_path:
-                                await self.stop(chat_id)
-                                try:
-                                    return await msg.edit_text(
-                                        _lang["error_no_file"].format(
-                                            config.SUPPORT_CHAT
+                                if msg:
+                                    try:
+                                        await msg.edit_text(
+                                            "⚠️ Download failed. Skipping track..."
                                         )
-                                    )
-                                except Exception:
-                                    pass
-                                return
+                                    except Exception:
+                                        pass
+                                return await self.play_next(chat_id)
 
                         media.message_id = msg.id
                         return await self.play_media(chat_id, msg, media)

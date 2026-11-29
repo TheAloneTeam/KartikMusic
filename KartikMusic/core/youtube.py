@@ -874,6 +874,232 @@ class YouTube:
                 continue
         return []
 
+    def _fetch_ytdlp_mix_sync(self, video_id: str, limit: int = 15) -> list[Track]:
+        if yt_dlp is None:
+            return []
+        cookies = self.get_cookies()
+        ydl_opts = {
+            "extract_flat": True,
+            "quiet": True,
+            "no_warnings": True,
+            "playlist_items": f"1-{limit + 10}",
+            "extractor_args": {"youtube": {"player_client": ["mweb", "ios", "android"]}},
+        }
+        if cookies:
+            ydl_opts["cookiefile"] = cookies
+
+        url = f"https://www.youtube.com/watch?v={video_id}&list=RD{video_id}"
+        results: list[Track] = []
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(url, download=False)
+                entries = info.get("entries") or []
+                for entry in entries:
+                    if not entry or not isinstance(entry, dict):
+                        continue
+                    vid = entry.get("id")
+                    if not vid or vid == video_id:
+                        continue
+                    title = entry.get("title") or "Track"
+                    duration_sec = int(entry.get("duration") or 0)
+                    m, s = divmod(duration_sec, 60)
+                    h, m = divmod(m, 60)
+                    d_str = f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+                    thumbnails = entry.get("thumbnails") or []
+                    thumb = (
+                        thumbnails[-1]["url"].split("?")[0]
+                        if thumbnails
+                        else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                    )
+                    channel = entry.get("channel") or entry.get("uploader") or "YouTube"
+                    results.append(
+                        Track(
+                            id=vid,
+                            channel_name=channel,
+                            duration=d_str,
+                            duration_sec=duration_sec,
+                            title=title,
+                            thumbnail=thumb,
+                            url=f"https://www.youtube.com/watch?v={vid}",
+                            user="Autoplay",
+                            video=False,
+                        )
+                    )
+                    if len(results) >= limit:
+                        break
+        except Exception as e:
+            logger.debug(f"yt-dlp mix extraction failed for {video_id}: {e}")
+        return results
+
+    async def _fetch_ytdlp_mix(self, video_id: str, limit: int = 15) -> list[Track]:
+        return await asyncio.to_thread(self._fetch_ytdlp_mix_sync, video_id, limit)
+
+    async def _fetch_api_recommendations(
+        self, url_or_id: str, limit: int = 15
+    ) -> list[Track]:
+        """Fetch recommendations from API gateway (matching TgMusicBot apiData.getRecommendations)."""
+        if not self.api_url:
+            return []
+        url_to_use = (
+            url_or_id
+            if url_or_id.startswith("http")
+            else f"https://www.youtube.com/watch?v={url_or_id}"
+        )
+        client = await self.get_client()
+        headers = {}
+        if self.api_key:
+            headers["X-API-Key"] = self.api_key
+        params = self._get_params({"url": url_to_use, "limit": limit})
+        try:
+            async with client.get(
+                f"{self.api_url}/api/recommendations",
+                params=params,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=8),
+            ) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    results: list[Track] = []
+                    raw_tracks = data.get("results") or data.get("tracks") or []
+                    for t in raw_tracks:
+                        vid = t.get("id") or t.get("track_id")
+                        if not vid:
+                            continue
+                        title = t.get("title") or t.get("name") or "Track"
+                        channel = t.get("channel") or t.get("channel_name") or "YouTube"
+                        duration_sec = int(t.get("duration") or 0)
+                        m, s = divmod(duration_sec, 60)
+                        h, m = divmod(m, 60)
+                        d_str = f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+                        thumb = (
+                            t.get("thumbnail")
+                            or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                        )
+                        url = t.get("url") or f"https://www.youtube.com/watch?v={vid}"
+                        results.append(
+                            Track(
+                                id=vid,
+                                channel_name=channel,
+                                duration=d_str,
+                                duration_sec=duration_sec,
+                                title=title,
+                                thumbnail=thumb,
+                                url=url,
+                                user="Autoplay",
+                                video=False,
+                            )
+                        )
+                    return results
+        except Exception as e:
+            logger.debug(f"API recommendations failed: {e}")
+        return []
+
+    def _fetch_ytdlp_search_sync(self, query: str, limit: int = 15) -> list[Track]:
+        if yt_dlp is None:
+            return []
+        cookies = self.get_cookies()
+        ydl_opts = {
+            "extract_flat": True,
+            "quiet": True,
+            "no_warnings": True,
+            "playlist_items": f"1-{limit}",
+            "extractor_args": {"youtube": {"player_client": ["mweb", "ios", "android"]}},
+        }
+        if cookies:
+            ydl_opts["cookiefile"] = cookies
+
+        results: list[Track] = []
+        try:
+            with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                info = ydl.extract_info(f"ytsearch{limit}:{query}", download=False)
+                entries = info.get("entries") or []
+                for entry in entries:
+                    if not entry or not isinstance(entry, dict):
+                        continue
+                    vid = entry.get("id")
+                    if not vid:
+                        continue
+                    title = entry.get("title") or "Track"
+                    duration_sec = int(entry.get("duration") or 0)
+                    m, s = divmod(duration_sec, 60)
+                    h, m = divmod(m, 60)
+                    d_str = f"{h}:{m:02d}:{s:02d}" if h else f"{m:02d}:{s:02d}"
+                    thumbnails = entry.get("thumbnails") or []
+                    thumb = (
+                        thumbnails[-1]["url"].split("?")[0]
+                        if thumbnails
+                        else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                    )
+                    channel = entry.get("channel") or entry.get("uploader") or "YouTube"
+                    results.append(
+                        Track(
+                            id=vid,
+                            channel_name=channel,
+                            duration=d_str,
+                            duration_sec=duration_sec,
+                            title=title,
+                            thumbnail=thumb,
+                            url=f"https://www.youtube.com/watch?v={vid}",
+                            user="Autoplay",
+                            video=False,
+                        )
+                    )
+        except Exception as e:
+            logger.debug(f"yt-dlp search extraction failed for {query}: {e}")
+        return results
+
+    async def _fetch_search_recommendations(
+        self, seed_query: str, limit: int = 15
+    ) -> list[Track]:
+        # 1. Try API /search first if available
+        client = await self.get_client()
+        params = self._get_params({"query": f"{seed_query} songs", "limit": limit})
+        try:
+            async with client.get(
+                f"{self.api_url}/search",
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=8),
+            ) as resp:
+                if resp.status == 200:
+                    data = await resp.json()
+                    raw = data.get("result") or []
+                    results: list[Track] = []
+                    for r in raw:
+                        vid = r.get("id")
+                        if not vid:
+                            continue
+                        dur = r.get("duration") or "00:00"
+                        dur_sec = utils.to_seconds(dur)
+                        thumbs = r.get("thumbnails") or []
+                        thumb = (
+                            thumbs[0].get("url")
+                            if thumbs
+                            else f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                        )
+                        results.append(
+                            Track(
+                                id=vid,
+                                channel_name=r.get("channel") or "YouTube",
+                                duration=dur,
+                                duration_sec=dur_sec,
+                                title=r.get("title") or "Track",
+                                thumbnail=thumb,
+                                url=r.get("link")
+                                or f"https://www.youtube.com/watch?v={vid}",
+                                user="Autoplay",
+                                video=False,
+                            )
+                        )
+                    if results:
+                        return results
+        except Exception:
+            pass
+
+        # 2. Fallback to yt-dlp search
+        return await asyncio.to_thread(
+            self._fetch_ytdlp_search_sync, f"{seed_query} songs", limit
+        )
+
     async def _fetch_innertube_mix(self, video_id: str, limit: int = 15) -> list[Track]:
         results: list[Track] = []
         client = await self.get_client()
@@ -1130,7 +1356,13 @@ class YouTube:
         self, target: str, limit: int | None = None
     ) -> list[Track]:
         """
-        Fetch recommended tracks for a given track URL, ID, or query, exactly matching TgMusicBot's GetRecommendations.
+        Fetch recommended tracks for a given track URL, ID, or query, matching TgMusicBot's GetRecommendations:
+        - Resolves seed target to valid video ID / URL
+        - Tries Native YouTube Mix (RD{video_id}) via yt-dlp
+        - Tries API Gateway Recommendations (/api/recommendations)
+        - Tries Native InnerTube Mix (RD{video_id}) API
+        - Falls back to related Search recommendations
+        - Filters out seed ID and duplicates, preserving order
         """
         if not limit or limit <= 0:
             limit = getattr(config, "AUTO_PLAY_LIMIT", 15)
@@ -1139,6 +1371,7 @@ class YouTube:
         if not target_clean:
             return []
 
+        seed_title = ""
         if len(target_clean) == 11 and not any(c in target_clean for c in " /?:"):
             url_to_use = f"https://www.youtube.com/watch?v={target_clean}"
             seed_id = target_clean
@@ -1146,38 +1379,59 @@ class YouTube:
             url_to_use = target_clean
             seed_id = extract_video_id(url_to_use)
 
-        # If target is not a URL, resolve seed via InnerTube search (matching TgMusicBot)
+        # If target is not a URL, resolve seed
         if not url_to_use.lower().startswith(
             "http://"
         ) and not url_to_use.lower().startswith("https://"):
-            try:
-                matches = await self._innertube_search(url_to_use, limit=1)
-                if matches:
-                    url_to_use = matches[0]["url"]
-                    seed_id = matches[0]["id"]
-            except Exception as e:
-                logger.debug(f"Innertube seed search failed: {e}")
-
-        if not seed_id:
+            seed_title = target_clean
             try:
                 search_track = await self.search(target_clean, 0)
                 if search_track and search_track.id:
                     seed_id = search_track.id
+                    seed_title = search_track.title or target_clean
                     url_to_use = f"https://www.youtube.com/watch?v={seed_id}"
             except Exception:
                 pass
 
-        if not seed_id:
+        if not seed_id and not seed_title:
             return []
 
-        # 1. Native YouTube Mix (Innertube Next API - matching TgMusicBot)
-        tracks = await self._fetch_innertube_mix(seed_id, limit=limit)
+        tracks: list[Track] = []
 
-        # Filter out seed ID and duplicates preserving order
+        # 1. Native YouTube Mix via yt-dlp (RD{seed_id} - matching TgMusicBot)
+        if seed_id:
+            try:
+                tracks = await self._fetch_ytdlp_mix(seed_id, limit=limit)
+            except Exception as e:
+                logger.debug(f"yt-dlp mix failed for {seed_id}: {e}")
+
+        # 2. API Gateway recommendations endpoint (matching TgMusicBot apiData)
+        if not tracks and seed_id:
+            try:
+                tracks = await self._fetch_api_recommendations(url_to_use, limit=limit)
+            except Exception as e:
+                logger.debug(f"API recommendations failed for {url_to_use}: {e}")
+
+        # 3. InnerTube Next API fallback
+        if not tracks and seed_id:
+            try:
+                tracks = await self._fetch_innertube_mix(seed_id, limit=limit)
+            except Exception as e:
+                logger.debug(f"Innertube mix failed for {seed_id}: {e}")
+
+        # 4. Search-based recommendations fallback
+        if not tracks:
+            query = seed_title or target_clean
+            try:
+                tracks = await self._fetch_search_recommendations(query, limit=limit)
+            except Exception as e:
+                logger.debug(f"Search recommendations failed for {query}: {e}")
+
+        # Filter out seed ID and duplicates, preserving order
         seen = set()
         unique_tracks: list[Track] = []
         for t in tracks:
-            if t.id == seed_id or t.url == url_to_use:
+            if seed_id and (t.id == seed_id or t.url == url_to_use):
                 continue
             if t.id in seen:
                 continue
@@ -1208,7 +1462,7 @@ class YouTube:
         history = queue.get_autoplay_history(chat_id) if chat_id else []
 
         limit = getattr(config, "AUTO_PLAY_LIMIT", 15)
-        if len(history) >= limit and chat_id:
+        if limit > 0 and len(history) >= limit and chat_id:
             queue.clear_autoplay_history(chat_id)
             history = []
 
@@ -1251,7 +1505,9 @@ class YouTube:
 
         # Update autoplay history
         if chat_id:
-            queue.add_autoplay_history(chat_id, video_id, next_track.id)
+            queue.add_autoplay_history(
+                chat_id, video_id, next_track.id, next_track.url
+            )
 
         next_track.video = video
         next_track.user = "Autoplay"

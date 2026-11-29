@@ -11,7 +11,7 @@
 from pyrogram import filters, types
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup
 
-from KartikMusic import app, db, lang
+from KartikMusic import app, db, lang, queue
 from KartikMusic.helpers import can_manage_vc
 
 
