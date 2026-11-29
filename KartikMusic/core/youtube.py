@@ -883,7 +883,9 @@ class YouTube:
             "quiet": True,
             "no_warnings": True,
             "playlist_items": f"1-{limit + 10}",
-            "extractor_args": {"youtube": {"player_client": ["mweb", "ios", "android"]}},
+            "extractor_args": {
+                "youtube": {"player_client": ["mweb", "ios", "android"]}
+            },
         }
         if cookies:
             ydl_opts["cookiefile"] = cookies
@@ -1003,7 +1005,9 @@ class YouTube:
             "quiet": True,
             "no_warnings": True,
             "playlist_items": f"1-{limit}",
-            "extractor_args": {"youtube": {"player_client": ["mweb", "ios", "android"]}},
+            "extractor_args": {
+                "youtube": {"player_client": ["mweb", "ios", "android"]}
+            },
         }
         if cookies:
             ydl_opts["cookiefile"] = cookies
@@ -1505,9 +1509,7 @@ class YouTube:
 
         # Update autoplay history
         if chat_id:
-            queue.add_autoplay_history(
-                chat_id, video_id, next_track.id, next_track.url
-            )
+            queue.add_autoplay_history(chat_id, video_id, next_track.id, next_track.url)
 
         next_track.video = video
         next_track.user = "Autoplay"
