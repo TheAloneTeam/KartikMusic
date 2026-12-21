@@ -819,7 +819,7 @@ dependencies = [
     { name = "pytgcrypto" },
     { name = "python-dotenv" },
     { name = "yt-dlp", version = "2026.10.21.202512.dev0", source = { registry = "https://pypi.org/simple" }, extra = ["default"], marker = "python_full_version < '3.11'" },
-    { name = "yt-dlp", version = "2026.12.14.235905.dev0", source = { registry = "https://pypi.org/simple" }, extra = ["default"], marker = "python_full_version >= '3.11'" },
+    { name = "yt-dlp", version = "2026.12.18.232715.dev0", source = { registry = "https://pypi.org/simple" }, extra = ["default"], marker = "python_full_version >= '3.11'" },
 ]
 
 [package.metadata]
@@ -2498,15 +2498,15 @@ default = [
 
 [[package]]
 name = "yt-dlp"
-version = "2026.12.14.235905.dev0"
+version = "2026.12.18.232715.dev0"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
     "python_full_version >= '3.13'",
     "python_full_version >= '3.11' and python_full_version < '3.13'",
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/35/16/a1b26ea2bb1c08b1a5331530f000d05c31ef96750077fd7a9e90548d63c5/yt_dlp-2026.12.14.235905.dev0.tar.gz", hash = "sha256:2e73a29be74ef49e8329e5fad1912f3707e9dffc9ab56b16c7d33129efd8fd45", size = 3071299, upload-time = "2026-12-15T00:03:58.975Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/24/d4/52101ff0e995d94cf0d5f63fab41c74f1ee298df7608390747a0ba9f2d67/yt_dlp-2026.12.18.232715.dev0.tar.gz", hash = "sha256:5cfed22ad1a52b352310964d1f0457d9cbb954834f8b1409ea96012338fe219b", size = 3074516, upload-time = "2026-12-18T23:33:28.244Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3c/b1/a35cc909b3b91b07bfc3c621b8114a21b15e6a0d09f4e16f8a54500c893e/yt_dlp-2026.12.14.235905.dev0-py3-none-any.whl", hash = "sha256:ce25efadaac0c1800fbfa60605187b8154b844de18ce55b4c33d93c32f1f5366", size = 3201508, upload-time = "2026-12-15T00:03:56.612Z" },
+    { url = "https://files.pythonhosted.org/packages/a6/42/0821749fa828b2b5153c63aab9c63469bc0acd7d66d7af68997b42796a35/yt_dlp-2026.12.18.232715.dev0-py3-none-any.whl", hash = "sha256:5ea99755780634a9710098fee7b37f6930ae12f38b1417713d25f4e1ebeaf360", size = 3203538, upload-time = "2026-12-18T23:33:25.742Z" },
 ]
 
 [package.optional-dependencies]
